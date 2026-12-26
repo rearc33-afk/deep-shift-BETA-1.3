@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Shift</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+</head>
+<body>
+
+<!-- bright playground home screen -->
+<section id="home">
+  <svg class="park" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect width="1200" height="700" fill="#7fd4ff"/>
+    <g class="sun"><circle cx="1040" cy="120" r="60" fill="#ffd93b"/><g stroke="#ffd93b" stroke-width="10" stroke-linecap="round"><path d="M1040 30v-20M1040 210v20M950 120h-20M1130 120h20M976 56l-14-14M1104 184l14 14M976 184l-14 14M1104 56l14-14"/></g></g>
+    <g class="cloud" fill="#fff"><ellipse cx="180" cy="120" rx="90" ry="34"/><circle cx="160" cy="100" r="40"/><circle cx="215" cy="105" r="32"/></g>
+    <g class="cloud slow" fill="#fff"><ellipse cx="640" cy="80" rx="80" ry="28"/><circle cx="620" cy="62" r="34"/></g>
+    <path d="M0 470Q300 380 620 460T1200 430V700H0Z" fill="#8be05a"/>
+    <path d="M0 560Q400 500 800 570T1200 540V700H0Z" fill="#5fc444"/>
+    <!-- swings -->
+    <g stroke="#ff5a5f" stroke-width="16" stroke-linecap="round" fill="none"><path d="M80 590L140 320L200 590M330 590L390 320L450 590M140 320H390"/></g>
+    <g class="swing" style="transform-origin:215px 320px"><path d="M190 320V500M240 320V500" stroke="#555" stroke-width="4"/><rect x="180" y="498" width="70" height="14" rx="7" fill="#7b4dff"/></g>
+    <g class="swing late" style="transform-origin:320px 320px"><path d="M295 320V500M345 320V500" stroke="#555" stroke-width="4"/><rect x="285" y="498" width="70" height="14" rx="7" fill="#ffb000"/></g>
+    <!-- slide -->
+    <path d="M880 340V600M950 340V600M880 390h70M880 440h70M880 490h70M880 540h70" stroke="#2f7de1" stroke-width="12" fill="none"/>
+    <path d="M945 345Q1010 350 1040 450T1170 590" stroke="#ffcc00" stroke-width="40" fill="none" stroke-linecap="round"/>
+    <path d="M865 345L915 280L965 345Z" fill="#ff5a5f"/>
+    <!-- seesaw, sandbox, ball -->
+    <path d="M560 640L600 590L640 640Z" fill="#2f7de1"/>
+    <g class="seesaw" style="transform-origin:600px 590px"><rect x="450" y="580" width="300" height="18" rx="9" fill="#ff7ac8"/><circle cx="465" cy="564" r="16" fill="#ffd93b"/></g>
+    <ellipse cx="270" cy="650" rx="130" ry="30" fill="#f4d58d" stroke="#c98d3a" stroke-width="10"/>
+    <g class="ball"><circle cx="800" cy="620" r="30" fill="#ff5a5f"/><path d="M772 610Q800 630 828 610" stroke="#fff" stroke-width="8" fill="none"/></g>
+  </svg>
+  <div class="hero">
+    <h1>Deep&nbsp;Shift</h1>
+    <button id="play" class="big">Join / Create Lobby</button>
+    <button id="how" class="small">How to play</button>
+  </div>
+</section>
+
+<section id="menu" class="panel" hidden>
+  <div class="card">
+    <h2>Clock in</h2>
+    <input id="name" maxlength="14" placeholder="Your name" autocomplete="off">
+    <button id="create">Create lobby</button>
+    <div class="row"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="join">Join</button></div>
+    <p class="fine">Multiplayer only. A microphone is required. Your voice gets a clear radio-style effect on your computer, heard by your crew, and short clips may be replayed during the game. Clips are kept in the server's memory only until you leave. Use headphones.</p>
+    <button id="back" class="ghost">Back</button>
+  </div>
+</section>
+
+<section id="lobby" class="panel" hidden>
+  <div class="card">
+    <h2>Lobby <span id="roomCode"></span></h2>
+    <ul id="crew"></ul>
+    <p>Mic check: press the button and say<br><strong>“It's <span id="myName"></span>, wait for me!”</strong></p>
+    <button id="check">Start mic check</button>
+    <button id="start" class="go">Go down the mine</button>
+    <p id="wait">Waiting for the host to start.</p>
+    <p class="fine">You need 2 to 8 players. Everyone looks the same down there, so learn each other by how you talk.</p>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <canvas id="view"></canvas>
+  <div id="grain"></div><div id="vignette"></div><div id="hurt"></div><canvas id="scare" width="256" height="256" hidden></canvas>
+  <div id="cross">+</div>
+  <div id="quota"></div>
+  <div id="shopMarker" aria-label="Direction to company store"><span id="shopArrow">▲</span><span id="shopMarkerText">SHOP</span></div>
+  <div id="bottom"><div class="bar"><div id="hp"></div></div><div id="stats"></div><div id="inv"></div></div>
+  <div id="hint"></div>
+  <div id="captions"></div>
+  <div id="shop" class="card" hidden>
+    <h2>Company store · $<span id="cash">0</span></h2>
+    <button id="sell" class="go">Sell everything in my bag (personal cash)</button>
+    <button id="deposit">Deposit all my cash into the shared crew quota</button>
+    <div id="items"></div>
+    <button id="leave">End shift (quota must be met)</button>
+    <button id="closeShop" class="ghost">Close (E)</button>
+  </div>
+  <div id="dead" hidden><h2>You died</h2><p id="deadWhy"></p><p>You are watching your crew. They can't hear you.</p></div>
+</section>
+
+<section id="result" class="panel" hidden>
+  <div class="card"><h2 id="resTitle"></h2><p id="resText"></p><button id="again">Back to lobby</button></div>
+</section>
+
+<!-- the tutorial deliberately covers only two of the threats -->
+<div id="tutorial" class="panel" hidden>
+  <div class="card">
+    <h2>New miner training</h2>
+    <p><b>The job:</b> the year is 1851. Break ore with your pickaxe or black powder, carry it to the hoist, press <b>E</b>, and sell it. Meet the crew quota before the shift ends. Richer ore is farther out.</p>
+    <p><b>Controls:</b> WASD move · mouse look · click to swing or fire · 1 pickaxe · 2 flintlock pistol · 3 musket · G powder keg · F signal torch · H tonic · E company store. Guns fire one shot, then take a while to reload. Powder and guns hurt your friends too.</p>
+    <p><b>🕷️ Spiders</b> are faster than you and lunge. After a lunge they need a few seconds before the next one. Use that. More crawl in as the shift goes on.</p>
+    <p><b>🕴️ The Follower</b> walks behind you. You'll hear wet footsteps. Turn slowly and he slips around behind you again. Turn fast enough and you'll see him. Then run.</p>
+    <button id="closeTut">Got it</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="nofile" class="panel" hidden>
+  <div class="card">
+    <h2>The game isn't started yet</h2>
+    <p>You opened the page file directly, so your browser is blocking the game.</p>
+    <p>Close this tab, go to the <b>deepshift</b> folder and double-click <b>Start Game Windows.bat</b> on Windows, or <b>Start Game Mac.command</b> on a Mac. The game opens by itself.</p>
+  </div>
+</div>
+<!-- plain script, so the menu buttons work even before the 3D game has loaded -->
+<script>
+  const byId = id => document.getElementById(id);
+  const show = name => { for (const s of ['home', 'menu', 'lobby', 'game', 'result']) byId(s).hidden = s !== name; };
+  byId('play').onclick = () => location.protocol === 'file:' ? (byId('nofile').hidden = false) : show('menu');
+  byId('back').onclick = () => show('home');
+  byId('how').onclick = () => { byId('tutorial').hidden = false; };
+  byId('closeTut').onclick = () => { byId('tutorial').hidden = true; };
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
